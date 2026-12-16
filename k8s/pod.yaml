@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Pod
+
+metadata:
+  name: paperpilot-pod
+  labels:
+    app: paperpilot
+
+spec:
+  containers:
+    - name: paperpilot
+      image: paperpilot:v1
+      imagePullPolicy: Never
+
+      ports:
+        - containerPort: 8000
+
+      envFrom:
+        - secretRef:
+            name: paperpilot-secret
