@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: paperpilot-deployment
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: paperpilot
+
+  template:
+    metadata:
+      labels:
+        app: paperpilot
+
+    spec:
+      containers:
+        - name: paperpilot
+          image: paperpilot:v1
+          imagePullPolicy: Never
+
+          ports:
+            - containerPort: 8000
+
+          envFrom:
+            - secretRef:
+                name: paperpilot-secret
