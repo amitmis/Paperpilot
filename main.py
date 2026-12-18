@@ -127,3 +127,17 @@ async def research(request: ResearchRequest):
                     "message": "Research execution failed."
                 }
             )
+
+
+@app.get("/health/live")
+async def liveness():
+    return {
+        "status": "alive"
+    }
+
+
+@app.get("/health/ready")
+async def readiness():
+    return {
+        "status": "ready"
+    }

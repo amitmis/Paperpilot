@@ -19,12 +19,39 @@ spec:
     spec:
       containers:
         - name: paperpilot
-          image: paperpilot:v1
+          image: paperpilot:v2
           imagePullPolicy: Never
 
           ports:
             - containerPort: 8000
 
           envFrom:
+            - configMapRef:
+                name: paperpilot-config
+
             - secretRef:
                 name: paperpilot-secret
+
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            periodSeconds: 5
+            failureThreshold: 12
+            timeoutSeconds: 2
+
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 2
+
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            periodSeconds: 5
+            failureThreshold: 3
+            timeoutSeconds: 2
