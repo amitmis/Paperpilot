@@ -1,0 +1,28 @@
+name: PaperPilot CI
+
+on:
+  push:
+    branches:
+      - main
+      - 006_ci_workflow
+
+  workflow_dispatch:
+
+jobs:
+
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build Docker image
+        run: docker build -t paperpilot:ci .
+
+      - name: Validate Docker image
+        run: |
+          docker run --rm --entrypoint python paperpilot:ci \
+            -c "import fastapi; import agent_framework; print('Validation successful')"
