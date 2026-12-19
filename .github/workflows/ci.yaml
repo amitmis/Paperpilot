@@ -23,11 +23,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
       - name: Build Docker image
-        run: |
-          docker build \
-            --label "org.opencontainers.image.source=https://github.com/amitmis/agent_demo" \
-            -t paperpilot:ci .
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: paperpilot:ci
 
       - name: Validate Docker image
         run: |
@@ -42,19 +50,12 @@ jobs:
           echo "$GHCR_TOKEN" | docker login ghcr.io \
             -u "${{ github.actor }}" --password-stdin
 
-      - name: Tag Docker image
-        run: |
-          IMAGE_NAME="ghcr.io/${GITHUB_REPOSITORY,,}"
-
-
-          docker tag paperpilot:ci "$IMAGE_NAME:${{ github.sha }}"
-
-      - name: Publish Docker image
-        run: |
-          IMAGE_NAME="ghcr.io/amitmis/agent_demo:${{ github.sha }}"
-
-          docker tag paperpilot:ci "$IMAGE_NAME"
-
-          echo "Publishing $IMAGE_NAME"
-
-          docker push "$IMAGE_NAME"
+      - name: Build and push multi-platform image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ghcr.io/amitmis/agent_demo:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/amitmis/agent_demo
