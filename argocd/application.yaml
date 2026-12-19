@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+
+metadata:
+  name: paperpilot
+  namespace: argocd
+
+spec:
+
+  project: default
+
+  source:
+    repoURL: https://github.com/amitmis/agent_demo.git
+    targetRevision: 006_ci_workflow
+    path: k8s
+
+    directory:
+      include: '{deployment.yaml,service.yaml,configmap.yaml,hpa.yaml}'
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
