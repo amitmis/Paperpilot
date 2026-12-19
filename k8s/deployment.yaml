@@ -17,10 +17,14 @@ spec:
         app: paperpilot
 
     spec:
+
+      imagePullSecrets:
+        - name: ghcr-secret
+
       containers:
         - name: paperpilot
-          image: paperpilot:v4
-          imagePullPolicy: Never
+          image: ghcr.io/amitmis/agent_demo:903b2f46363a8412515e7ee15f80e3b4edd83a16
+          imagePullPolicy: IfNotPresent
 
           ports:
             - containerPort: 8000
@@ -30,7 +34,7 @@ spec:
                 name: paperpilot-config
 
             - secretRef:
-                name: paperpilot-credentials
+                name: paperpilot-secret
 
           resources:
             requests:
