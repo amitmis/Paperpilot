@@ -14,6 +14,10 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      packages: write
+
     steps:
 
       - name: Checkout repository
@@ -24,5 +28,26 @@ jobs:
 
       - name: Validate Docker image
         run: |
-          docker run --rm --entrypoint uv paperpilot:ci \
-            run --no-sync python -c "import fastapi; import agent_framework; print('Validation successful')"
+          docker run --rm paperpilot:ci \
+            uv run --no-sync python \
+            -c "import fastapi; import agent_framework; print('Validation successful')"
+
+      - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: Tag Docker image
+        run: |
+          IMAGE_NAME="ghcr.io/${GITHUB_REPOSITORY,,}"
+
+
+          docker tag paperpilot:ci "$IMAGE_NAME:${{ github.sha }}"
+
+      - name: Push Docker image
+        run: |
+          IMAGE_NAME="ghcr.io/${GITHUB_REPOSITORY,,}"
+          
+          docker push "$IMAGE_NAME:${{ github.sha }}"
