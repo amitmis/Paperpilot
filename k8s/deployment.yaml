@@ -23,7 +23,7 @@ spec:
 
       containers:
         - name: paperpilot
-          image: ghcr.io/amitmis/agent_demo:903b2f46363a8412515e7ee15f80e3b4edd83a16
+          image: ghcr.io/amitmis/agent_demo:8ba8ab08915c9132cdd2a9800a01ce6b7b8ed448
           imagePullPolicy: IfNotPresent
 
           ports:
