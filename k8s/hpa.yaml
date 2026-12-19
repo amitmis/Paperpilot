@@ -3,7 +3,7 @@ kind: HorizontalPodAutoscaler
 
 metadata:
   name: paperpilot-hpa
-  namespace: dev
+  namespace: default
 
 spec:
   scaleTargetRef:
