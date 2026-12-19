@@ -24,7 +24,10 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Build Docker image
-        run: docker build -t paperpilot:ci .
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/amitmis/agent_demo" \
+            -t paperpilot:ci .
 
       - name: Validate Docker image
         run: |
@@ -46,8 +49,12 @@ jobs:
 
           docker tag paperpilot:ci "$IMAGE_NAME:${{ github.sha }}"
 
-      - name: Push Docker image
+      - name: Publish Docker image
         run: |
-          IMAGE_NAME="ghcr.io/${GITHUB_REPOSITORY,,}"
-          
-          docker push "$IMAGE_NAME:${{ github.sha }}"
+          IMAGE_NAME="ghcr.io/amitmis/agent_demo:${{ github.sha }}"
+
+          docker tag paperpilot:ci "$IMAGE_NAME"
+
+          echo "Publishing $IMAGE_NAME"
+
+          docker push "$IMAGE_NAME"
