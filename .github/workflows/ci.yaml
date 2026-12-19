@@ -25,4 +25,4 @@ jobs:
       - name: Validate Docker image
         run: |
           docker run --rm --entrypoint python paperpilot:ci \
-            -c "import fastapi; import agent_framework; print('Validation successful')"
+            -c "from fastapi import FastAPI; import agent_framework; print('Validation successful')"
