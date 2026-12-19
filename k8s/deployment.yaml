@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: paperpilot
-          image: paperpilot:v2
+          image: paperpilot:v4
           imagePullPolicy: Never
 
           ports:
@@ -30,7 +30,16 @@ spec:
                 name: paperpilot-config
 
             - secretRef:
-                name: paperpilot-secret
+                name: paperpilot-credentials
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
 
           startupProbe:
             httpGet:
