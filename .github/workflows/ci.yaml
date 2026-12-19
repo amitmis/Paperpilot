@@ -1,4 +1,4 @@
-name: PaperPilot CI
+name: PaperPilot CI/CD
 
 on:
   push:
@@ -6,7 +6,15 @@ on:
       - main
       - 006_ci_workflow
 
+    paths-ignore:
+      - 'k8s/**'
+      - 'argocd/**'
+
   workflow_dispatch:
+
+concurrency:
+  group: paperpilot-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
 
@@ -15,20 +23,24 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: read
+      contents: write
       packages: write
 
     steps:
 
+      # 1. Checkout source code
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      # 2. Enable architecture emulation
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
 
+      # 3. Configure multi-platform builder
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
+      # 4. Build Docker image for validation
       - name: Build Docker image
         uses: docker/build-push-action@v7
         with:
@@ -37,12 +49,14 @@ jobs:
           load: true
           tags: paperpilot:ci
 
+      # 5. Validate Docker image
       - name: Validate Docker image
         run: |
           docker run --rm paperpilot:ci \
             uv run --no-sync python \
             -c "import fastapi; import agent_framework; print('Validation successful')"
 
+      # 6. Authenticate with GHCR
       - name: Login to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -50,6 +64,7 @@ jobs:
           echo "$GHCR_TOKEN" | docker login ghcr.io \
             -u "${{ github.actor }}" --password-stdin
 
+      # 7. Build and publish multi-platform image
       - name: Build and push multi-platform image
         uses: docker/build-push-action@v7
         with:
@@ -57,5 +72,33 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ghcr.io/amitmis/agent_demo:${{ github.sha }}
+
           labels: |
             org.opencontainers.image.source=https://github.com/amitmis/agent_demo
+
+      # 8. Update Kubernetes deployment manifest
+      - name: Update Kubernetes deployment
+        run: |
+          IMAGE="ghcr.io/amitmis/agent_demo:${GITHUB_SHA}"
+
+          sed -i "s|image: ghcr.io/amitmis/agent_demo:.*|image: $IMAGE|" \
+            k8s/deployment.yaml
+
+          git diff -- k8s/deployment.yaml
+
+      # 9. Commit and push updated manifest
+      - name: Commit and push deployment changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add k8s/deployment.yaml
+
+          if git diff --cached --quiet; then
+            echo "No deployment changes required"
+            exit 0
+          fi
+
+          git commit -m "Deploy PaperPilot image ${GITHUB_SHA}"
+
+          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
